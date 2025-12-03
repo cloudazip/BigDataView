@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>库存预览表格 - 表头固定表体滚动</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #1a1a2e;
+            color: #fff;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 30px;
+            color: #4ecca3;
+        }
+
+        .table-wrapper {
+            background-color: #16213e;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+        }
+
+        .table-container {
+            position: relative;
+            height: 500px;
+            overflow: hidden;
+            border: 1px solid #0f3460;
+            border-radius: 4px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            table-layout: fixed;
+        }
+
+        /* 固定表头 */
+        thead {
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            background-color: #0f3460;
+        }
+
+        thead th {
+            padding: 15px;
+            text-align: left;
+            font-weight: bold;
+            color: #4ecca3;
+            border-bottom: 2px solid #4ecca3;
+            background-color: #0f3460;
+        }
+
+        /* 表体容器 */
+        .tbody-container {
+            display: block;
+            height: 440px;
+            overflow-y: auto;
+            overflow-x: hidden;
+        }
+
+        .tbody-container::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .tbody-container::-webkit-scrollbar-track {
+            background: #16213e;
+        }
+
+        .tbody-container::-webkit-scrollbar-thumb {
+            background: #0f3460;
+            border-radius: 4px;
+        }
+
+        .tbody-container::-webkit-scrollbar-thumb:hover {
+            background: #4ecca3;
+        }
+
+        tbody {
+            display: block;
+        }
+
+        tbody tr {
+            display: table;
+            width: 100%;
+            table-layout: fixed;
+        }
+
+        thead tr {
+            display: table;
+            width: 100%;
+            table-layout: fixed;
+        }
+
+        tbody td {
+            padding: 12px 15px;
+            border-bottom: 1px solid #0f3460;
+            color: #e0e0e0;
+        }
+
+        tbody tr:hover {
+            background-color: #1a2942;
+        }
+
+        tbody tr:nth-child(even) {
+            background-color: #1a2634;
+        }
+
+        .status {
+            padding: 4px 8px;
+            border-radius: 3px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .status.in-stock {
+            background-color: #2ecc71;
+            color: #fff;
+        }
+
+        .status.low-stock {
+            background-color: #f39c12;
+            color: #fff;
+        }
+
+        .status.out-stock {
+            background-color: #e74c3c;
+            color: #fff;
+        }
+
+        .controls {
+            margin-top: 20px;
+            text-align: center;
+        }
+
+        button {
+            padding: 10px 20px;
+            margin: 0 10px;
+            background-color: #4ecca3;
+            border: none;
+            border-radius: 4px;
+            color: #1a1a2e;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+
+        button:hover {
+            background-color: #45b393;
+        }
+
+        button:active {
+            transform: scale(0.98);
+        }
+
+        .info {
+            margin-top: 15px;
+            padding: 15px;
+            background-color: #0f3460;
+            border-radius: 4px;
+            text-align: center;
+            color: #4ecca3;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>库存预览表格 - 表头固定表体自动滚动</h1>
+        
+        <div class="table-wrapper">
+            <div class="table-container">
+                <table id="inventoryTable">
+                    <thead>
+                        <tr>
+                            <th style="width: 10%;">编号</th>
+                            <th style="width: 25%;">商品名称</th>
+                            <th style="width: 15%;">类别</th>
+                            <th style="width: 15%;">数量</th>
+                            <th style="width: 15%;">单价</th>
+                            <th style="width: 20%;">状态</th>
+                        </tr>
+                    </thead>
+                </table>
+                <div class="tbody-container" id="tbodyContainer">
+                    <table style="width: 100%; table-layout: fixed;">
+                        <tbody id="tableBody">
+                            <!-- 数据将通过 JavaScript 动态生成 -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="controls">
+                <button onclick="startAutoScroll()">开始自动滚动</button>
+                <button onclick="stopAutoScroll()">停止滚动</button>
+                <button onclick="resetScroll()">重置位置</button>
+            </div>
+
+            <div class="info">
+                <p>✓ 表头固定在顶部，不随滚动移动</p>
+                <p>✓ 表体内容自动循环滚动（每40ms滚动1px）</p>
+                <p>✓ 滚动到底部后自动重新开始</p>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script>
+        let scrollInterval = null;
+        let isScrolling = false;
+
+        // 生成示例数据
+        function generateInventoryData() {
+            const categories = ['电子产品', '办公用品', '食品饮料', '日用品', '服装鞋帽'];
+            const products = [
+                '笔记本电脑', '鼠标', '键盘', '显示器', '打印机',
+                'A4纸', '订书机', '文件夹', '圆珠笔', '记号笔',
+                '矿泉水', '咖啡', '茶叶', '饼干', '方便面',
+                '洗手液', '纸巾', '垃圾袋', '拖把', '清洁剂',
+                '衬衫', '裤子', '运动鞋', '袜子', '帽子'
+            ];
+
+            const tbody = $('#tableBody');
+            tbody.empty();
+
+            for (let i = 1; i <= 50; i++) {
+                const product = products[Math.floor(Math.random() * products.length)];
+                const category = categories[Math.floor(Math.random() * categories.length)];
+                const quantity = Math.floor(Math.random() * 1000);
+                const price = (Math.random() * 500 + 10).toFixed(2);
+                
+                let status, statusClass;
+                if (quantity > 100) {
+                    status = '充足';
+                    statusClass = 'in-stock';
+                } else if (quantity > 20) {
+                    status = '偏低';
+                    statusClass = 'low-stock';
+                } else {
+                    status = '缺货';
+                    statusClass = 'out-stock';
+                }
+
+                const row = `
+                    <tr>
+                        <td style="width: 10%;">${String(i).padStart(4, '0')}</td>
+                        <td style="width: 25%;">${product}</td>
+                        <td style="width: 15%;">${category}</td>
+                        <td style="width: 15%;">${quantity}</td>
+                        <td style="width: 15%;">¥${price}</td>
+                        <td style="width: 20%;"><span class="status ${statusClass}">${status}</span></td>
+                    </tr>
+                `;
+                tbody.append(row);
+            }
+        }
+
+        // 开始自动滚动
+        function startAutoScroll() {
+            if (isScrolling) return;
+            
+            isScrolling = true;
+            const container = document.getElementById('tbodyContainer');
+            
+            scrollInterval = setInterval(function() {
+                // 每40ms滚动1px
+                container.scrollTop += 1;
+                
+                // 当滚动到底部时，重置到顶部，实现循环滚动
+                if (container.scrollTop >= container.scrollHeight - container.clientHeight) {
+                    container.scrollTop = 0;
+                }
+            }, 40);
+        }
+
+        // 停止滚动
+        function stopAutoScroll() {
+            if (scrollInterval) {
+                clearInterval(scrollInterval);
+                scrollInterval = null;
+                isScrolling = false;
+            }
+        }
+
+        // 重置滚动位置
+        function resetScroll() {
+            stopAutoScroll();
+            document.getElementById('tbodyContainer').scrollTop = 0;
+        }
+
+        // 页面加载完成后生成数据并开始滚动
+        $(document).ready(function() {
+            generateInventoryData();
+            // 自动开始滚动
+            setTimeout(startAutoScroll, 1000);
+        });
+
+        // 页面卸载时清理定时器
+        $(window).on('beforeunload', function() {
+            stopAutoScroll();
+        });
+    </script>
+</body>
+</html>
