@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>库存预览组件 - 可复用版本</title>
+    <link rel="stylesheet" href="inventory-preview.css">
+</head>
+<body>
+    <div class="demo-container">
+        <h1>库存预览表格组件 - 表头固定表体自动滚动</h1>
+        
+        <!-- 库存预览表格组件 -->
+        <div class="inventory-preview-wrapper">
+            <div class="inventory-table-container">
+                <!-- 固定表头 -->
+                <div class="table-header-container">
+                    <table class="inventory-table">
+                        <thead>
+                            <tr>
+                                <th class="col-id">编号</th>
+                                <th class="col-name">商品名称</th>
+                                <th class="col-category">类别</th>
+                                <th class="col-quantity">库存数量</th>
+                                <th class="col-price">单价</th>
+                                <th class="col-status">状态</th>
+                            </tr>
+                        </thead>
+                    </table>
+                </div>
+                
+                <!-- 可滚动表体 -->
+                <div class="table-body-container" id="inventoryTableBody">
+                    <table class="inventory-table">
+                        <tbody id="dataRows">
+                            <!-- 数据行将通过 JavaScript 动态生成 -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- 控制按钮 -->
+        <div class="control-panel">
+            <button class="btn btn-start" onclick="InventoryPreview.start()">开始滚动</button>
+            <button class="btn btn-stop" onclick="InventoryPreview.stop()">停止滚动</button>
+            <button class="btn btn-reset" onclick="InventoryPreview.reset()">重置</button>
+        </div>
+
+        <!-- 说明信息 -->
+        <div class="info-panel">
+            <h3>实现要点：</h3>
+            <ul>
+                <li>✓ 使用 <code>table-layout: fixed</code> 确保列宽稳定</li>
+                <li>✓ 表头和表体分离到不同容器，表头固定不动</li>
+                <li>✓ 仅对表体容器设置 <code>overflow-y: auto</code> 和固定高度</li>
+                <li>✓ 滚动逻辑只作用于表体容器，每40ms滚动1px</li>
+                <li>✓ 内容滚动到底部后自动重置，实现循环滚动</li>
+                <li>✓ 在不同屏幕分辨率下均正常工作</li>
+            </ul>
+        </div>
+    </div>
+
+    <script src="inventory-preview.js"></script>
+    <script>
+        // 页面加载后初始化组件
+        document.addEventListener('DOMContentLoaded', function() {
+            InventoryPreview.init('#inventoryTableBody');
+            // 1秒后自动开始滚动
+            setTimeout(function() {
+                InventoryPreview.start();
+            }, 1000);
+        });
+    </script>
+</body>
+</html>
